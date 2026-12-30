@@ -183,16 +183,17 @@ export default class Changes extends View {
   }
 
   refresh(cx) {
-    if (this.loading || this.busy) return;
     const { cwd, on } = location(), context = key(), request = shared(OPEN);
+    if ((this.loading && context === this.context) || this.busy) return;
     // The request this refresh answers; render never starts another refresh
     // for the same id, so a repo whose git keeps failing is read once, not in a loop.
     this.tried = request?.id ?? this.tried;
     if (context !== this.context) {
       this.context = context; this.root = null; this.log = null; this.files = []; this.open = null; this.comments = []; this.composer = null;
+      this.scopeInfo = null; this.scope = "work"; this.sha = null;
       this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note_ = null; this.watched = null; this.closed = false; this.limited = false;
     }
-    if (!cwd) return;
+    if (!cwd) { this.loading = false; return; }
     this.loading = true;
     cx.spawn(async (cx) => {
       try {
@@ -285,7 +286,7 @@ export default class Changes extends View {
           catch { if (key() === context) this.setLines(["Cannot preview this diff (too large or unreadable)"]); }
         }
       } catch (e) { if (key() === context) this.error = String(e); }
-      finally { this.loading = false; cx.notify(); }
+      finally { if (key() === context) this.loading = false; cx.notify(); }
     });
   }
 
